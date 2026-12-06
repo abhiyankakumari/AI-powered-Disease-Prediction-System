@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disease Prediction System - Final Year Project</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); min-height: 100vh; padding: 20px; color: #333; }
+        .container { max-width: 1400px; margin: 0 auto; background: white; border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); overflow: hidden; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .header p { opacity: 0.9; font-size: 1.1em; }
+        .content { padding: 30px; }
+        .section { margin-bottom: 30px; }
+        .section-title { font-size: 1.5em; color: #333; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 3px solid #667eea; }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .stat-card { background: #f8f9fa; padding: 20px; border-radius: 10px; text-align: center; }
+        .stat-card h3 { font-size: 2em; color: #667eea; margin-bottom: 5px; }
+        .stat-card p { color: #666; font-size: 0.9em; }
+        
+        .model-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+        .model-card { background: #f8f9fa; border-radius: 10px; padding: 12px; border-left: 4px solid #667eea; }
+        .model-card h4 { color: #333; margin-bottom: 5px; font-size: 1em; }
+        .model-card .type { font-size: 0.8em; color: #666; }
+        .model-card .accuracy { font-size: 0.85em; color: #667eea; font-weight: bold; }
+        
+        .search-box { margin-bottom: 20px; }
+        .search-box input { width: 100%; padding: 15px 20px; border: 2px solid #ddd; border-radius: 10px; font-size: 16px; }
+        .search-box input:focus { outline: none; border-color: #667eea; }
+        
+        .symptoms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin-bottom: 20px; max-height: 280px; overflow-y: auto; padding: 15px; background: #f8f9fa; border-radius: 10px; }
+        .symptom-item { display: flex; align-items: center; padding: 8px; background: white; border-radius: 6px; cursor: pointer; border: 2px solid transparent; }
+        .symptom-item:hover { transform: translateY(-2px); box-shadow: 0 3px 8px rgba(0,0,0,0.1); }
+        .symptom-item.selected { border-color: #667eea; background: #f0f3ff; }
+        .symptom-item input { margin-right: 8px; width: 16px; height: 16px; }
+        .symptom-item label { cursor: pointer; font-size: 12px; }
+        
+        .btn-container { display: flex; gap: 15px; margin-bottom: 20px; }
+        .btn { flex: 1; padding: 15px 30px; border: none; border-radius: 10px; font-size: 16px; font-weight: 600; cursor: pointer; }
+        .btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(102,126,234,0.4); }
+        .btn-secondary { background: #6c757d; color: white; }
+        
+        .selected-symptoms { background: #f8f9fa; padding: 15px; border-radius: 10px; margin-bottom: 20px; }
+        .symptom-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+        .symptom-tag { background: #667eea; color: white; padding: 6px 12px; border-radius: 15px; font-size: 13px; }
+        
+        .results-section { display: none; }
+        .results-section.show { display: block; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .final-prediction { background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 25px; border-radius: 15px; text-align: center; margin-bottom: 25px; }
+        .final-prediction h2 { font-size: 1.8em; margin-bottom: 10px; }
+        
+        .voting-summary { background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 25px; }
+        .voting-summary h4 { margin-bottom: 15px; color: #333; }
+        .disease-votes { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; }
+        .vote-item { background: white; padding: 10px 15px; border-radius: 8px; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .vote-item.winner { background: #d4edda; border: 2px solid #28a745; }
+        .vote-count { background: #667eea; color: white; padding: 5px 10px; border-radius: 15px; font-weight: bold; font-size: 14px; }
+        
+        .similar-diseases { background: #fff3cd; padding: 20px; border-radius: 10px; margin-bottom: 25px; border: 2px solid #ffc107; }
+        .similar-diseases h4 { margin-bottom: 15px; color: #856404; }
+        .similar-item { background: white; padding: 12px; border-radius: 8px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .similar-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .similar-item-name { font-weight: bold; color: #333; }
+        .similar-item-score { background: #ffc107; color: #333; padding: 4px 10px; border-radius: 12px; font-weight: bold; font-size: 14px; }
+        .similar-symptoms { font-size: 13px; color: #666; }
+        .similar-symptoms strong { color: #856404; }
+        
+        .prediction-table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 25px; }
+        .prediction-table th { background: #667eea; color: white; padding: 12px; text-align: left; font-weight: 600; }
+        .prediction-table td { padding: 10px 12px; border-bottom: 1px solid #eee; }
+        .prediction-table tr:hover { background: #f8f9fa; }
+        
+        .category-badge { display: inline-block; padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; color: white; }
+        .category-bagging { background: #4ECDC4; }
+        .category-boosting { background: #FF6B6B; }
+        .category-stacking { background: #45B7D1; }
+        .category-traditional { background: #96CEB4; }
+        
+        .info-box { background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+        .info-box h4 { color: #333; margin-bottom: 15px; }
+        .description-text { color: #555; line-height: 1.6; margin-bottom: 15px; }
+        .precautions-list { display: flex; flex-wrap: wrap; gap: 10px; }
+        .precaution-tag { background: #28a745; color: white; padding: 10px 15px; border-radius: 8px; font-size: 14px; }
+
+        .selected-list { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+        .selected-item-row { display: grid; grid-template-columns: 2fr 3fr 40px; align-items: center; background: white; padding: 10px 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .symptom-name { font-weight: 600; color: #333; }
+        .severity-control { display: flex; align-items: center; gap: 10px; }
+        .severity-control input[type="range"] { flex-grow: 1; cursor: pointer; accent-color: #667eea; }
+        .severity-val { background: #667eea; color: white; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: bold; min-width: 30px; text-align: center; }
+        .remove-btn { background: #ff6b6b; color: white; border: none; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; margin-left: auto; transition: 0.2s; }
+        .remove-btn:hover { transform: scale(1.1); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Disease Prediction System</h1>
+            <p>Machine Learning Final Year Project - Ensemble Voting with Differential Diagnosis</p>
+        </div>
+        
+        <div class="content">
+            <div class="section">
+                <h3 class="section-title">Dataset Information</h3>
+                <div class="stats-grid">
+                    <div class="stat-card"><h3>41</h3><p>Total Diseases</p></div>
+                    <div class="stat-card"><h3>131</h3><p>Total Symptoms</p></div>
+                    <div class="stat-card"><h3>4920</h3><p>Total Samples</p></div>
+                    <div class="stat-card"><h3>9</h3><p>ML Models</p></div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h3 class="section-title">Trained Models</h3>
+                <div class="model-cards" id="modelCards">
+                    <!-- Models loaded via JavaScript -->
+                </div>
+            </div>
+            
+            <div class="section">
+                <h3 class="section-title">Select Symptoms</h3>
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="Search symptoms..." onkeyup="filterSymptoms()">
+                </div>
+                
+                <div class="symptoms-grid" id="symptomsGrid">
+                    <!-- Symptoms loaded via JavaScript -->
+                </div>
+
+
+                
+                <div class="btn-container">
+                    <button class="btn btn-primary" onclick="predictDisease()">Predict Disease</button>
+                    <button class="btn btn-secondary" onclick="clearSelection()">Clear</button>
+                </div>
+                
+                <div class="selected-symptoms" id="selectedSymptomsBox" style="display: none;">
+                    <h4 style="margin-bottom: 10px; color: #333;">Adjust Symptom Severity (1-10)</h4>
+                    <p style="font-size: 0.9em; color: #666; margin-bottom: 15px;">Drag the slider to calibrate the model's confidence.</p>
+                    <div class="selected-list" id="selectedList">
+                        </div>
+                </div>
+            </div>
+            
+            <div class="results-section" id="resultsSection">
+                <h3 class="section-title">Prediction Results</h3>
+                
+                <div class="final-prediction">
+                    <h2>Final Prediction: <span id="bestDisease">-</span></h2>
+                    <p>Average Confidence: <span id="bestConfidence">-</span></p>
+                </div>
+                
+                <div class="voting-summary">
+                    <h4>Model Voting Summary (Average Confidence per Disease)</h4>
+                    <div class="disease-votes" id="diseaseVotes"></div>
+                </div>
+                
+                <div class="similar-diseases" id="similarDiseasesBox" style="display: none;">
+                    <h4>Similar Diseases (Differential Diagnosis)</h4>
+                    <p style="font-size: 13px; color: #856404; margin-bottom: 15px;">Other diseases with similar symptoms that doctors should consider:</p>
+                    <div id="similarDiseasesList"></div>
+                </div>
+                
+                <div class="info-box" id="diseaseInfo" style="display: none;">
+                    <h4>Disease Information</h4>
+                    <p class="description-text" id="diseaseDescription"></p>
+                    <h4>Precautions:</h4>
+                    <div class="precautions-list" id="diseasePrecautions"></div>
+                </div>
+                
+                <h4 style="margin-bottom: 15px;">Individual Model Predictions:</h4>
+                <table class="prediction-table">
+                    <thead>
+                        <tr>
+                            <th>Model</th>
+                            <th>Category</th>
+                            <th>Predicted Disease</th>
+                            <th>Confidence</th>
+                        </tr>
+                    </thead>
+                    <tbody id="predictionsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let symptoms = [];
+        let modelInfo = {};
+        
+
+        function updateSeverity(symptom, value) {
+            const numericValue = parseInt(value);
+            
+            if (numericValue > 0) {
+                selectedSymptoms[symptom] = numericValue;
+            } else {
+                delete selectedSymptoms[symptom];
+            }
+
+            document.querySelectorAll('.symptom-item').forEach(item => {
+                if (item.dataset.symptom === symptom) {
+                    const span = item.querySelector('span');
+                    span.textContent = numericValue;
+                }
+            });
+        }
+
+        
+        async function loadData() {
+            try {
+                const response = await fetch('/api/data');
+                const data = await response.json();
+                symptoms = data.symptoms;
+                modelInfo = data.model_info;
+                
+                renderSymptoms();
+                renderModels();
+            } catch (error) {
+                console.error('Error loading data:', error);
+            }
+        }
+        
+        function renderSymptoms() {
+            const grid = document.getElementById('symptomsGrid');
+            grid.innerHTML = symptoms.map((symptom, index) => `
+                <div class="symptom-item" data-symptom="${symptom}">
+                    <label>${symptom}</label>
+                    <input type="range" min="0" max="10" value="0" 
+                            id="severity_${index}" 
+                            oninput="updateSeverity('${symptom}', this.value)">
+                    <span id="value_${index}">0</span>
+                </div>
+
+            `).join('');
+            
+            document.querySelectorAll('.symptom-item').forEach(item => {
+                item.addEventListener('click', function(e) {
+                    if (e.target.tagName !== 'INPUT') {
+                        const checkbox = this.querySelector('input');
+                        checkbox.checked = !checkbox.checked;
+                    }
+                    const symptom = this.dataset.symptom;
+                    const checkbox = this.querySelector('input');
+                    
+                    if (checkbox.checked) {
+                        selectedSymptoms.add(symptom);
+                        this.classList.add('selected');
+                    } else {
+                        selectedSymptoms.delete(symptom);
+                        this.classList.remove('selected');
+                    }
+                    updateSelectedDisplay();
+                });
+            });
+        }
+        
+        function renderModels() {
+            const cards = document.getElementById('modelCards');
+            cards.innerHTML = Object.entries(modelInfo).map(([name, info]) => `
+                <div class="model-card">
+                    <h4>${name}</h4>
+                    <div class="type">${info.type}</div>
+                    <div class="accuracy">Accuracy: ${(info.accuracy * 100).toFixed(0)}%</div>
+                </div>
+            `).join('');
+        }
+        
+        // Replace Set with Map to hold severity values
+        const selectedSymptomsMap = new Map();
+
+        function updateSelectedDisplay() {
+            const box = document.getElementById('selectedSymptomsBox');
+            const list = document.getElementById('selectedList');
+            
+            if (selectedSymptomsMap.size > 0) {
+                box.style.display = 'block';
+                list.innerHTML = ''; 
+                
+                selectedSymptomsMap.forEach((severity, symptom) => {
+                    const row = document.createElement('div');
+                    row.className = 'selected-item-row';
+                    row.innerHTML = `
+                        <span class="symptom-name">${symptom}</span>
+                        <div class="severity-control">
+                            <span style="font-size: 12px; color: #666;">Mild</span>
+                            <input type="range" min="1" max="10" value="${severity}" oninput="updateSeverity('${symptom}', this.value)">
+                            <span style="font-size: 12px; color: #666;">Severe</span>
+                            <span class="severity-val" id="val_${symptom}">${severity}</span>
+                        </div>
+                        <button class="remove-btn" onclick="removeSymptom('${symptom}')">×</button>
+                    `;
+                    list.appendChild(row);
+                });
+            } else {
+                box.style.display = 'none';
+            }
+        }
+
+        // Hook up the new click logic in renderSymptoms()
+        function renderSymptoms() {
+            const grid = document.getElementById('symptomsGrid');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            
+            const filteredSymptoms = symptoms.map((symptom, index) => ({ symptom, index }))
+                .filter(item => fuzzyMatch(item.symptom.toLowerCase(), searchTerm))
+                .sort((a, b) => {
+                    if (searchTerm === '') return 0;
+                    const scoreA = fuzzyScore(a.symptom.toLowerCase(), searchTerm);
+                    const scoreB = fuzzyScore(b.symptom.toLowerCase(), searchTerm);
+                    return scoreB - scoreA;
+                });
+            
+            grid.innerHTML = filteredSymptoms.map(({ symptom, index }) => `
+                <div class="symptom-item" onclick="toggleSymptom('${symptom}')" id="item-${symptom}">
+                    <label style="margin-left:5px;">${symptom}</label>
+                </div>
+            `).join('');
+            
+            // Restore selected state
+            selectedSymptomsMap.forEach((severity, symptom) => {
+                const item = document.getElementById(`item-${symptom}`);
+                if (item) item.classList.add('selected');
+            });
+        }
+
+        function fuzzyMatch(text, pattern) {
+            if (!pattern) return true;
+            if (text.includes(pattern)) return true;
+            
+            let patternIdx = 0;
+            for (let i = 0; i < text.length && patternIdx < pattern.length; i++) {
+                if (text[i] === pattern[patternIdx]) patternIdx++;
+            }
+            return patternIdx === pattern.length;
+        }
+
+        function fuzzyScore(text, pattern) {
+            if (text === pattern) return 100;
+            if (text.startsWith(pattern)) return 80 + (10 - (text.length - pattern.length));
+            if (text.includes(pattern)) return 60 + (10 - (text.indexOf(pattern)));
+            
+            let score = 0;
+            let patternIdx = 0;
+            for (let i = 0; i < text.length && patternIdx < pattern.length; i++) {
+                if (text[i] === pattern[patternIdx]) {
+                    score += (pattern.length - patternIdx) * 5;
+                    patternIdx++;
+                }
+            }
+            return patternIdx === pattern.length ? score : 0;
+        }
+
+        function filterSymptoms() {
+            renderSymptoms();
+        }
+
+        function toggleSymptom(symptom) {
+            if (selectedSymptomsMap.has(symptom)) {
+                selectedSymptomsMap.delete(symptom);
+            } else {
+                selectedSymptomsMap.set(symptom, 5);
+            }
+            renderSymptoms();
+            updateSelectedDisplay();
+        }
+
+        function removeSymptom(symptom) {
+            if (selectedSymptomsMap.has(symptom)) {
+                selectedSymptomsMap.delete(symptom);
+                renderSymptoms();
+                updateSelectedDisplay();
+            }
+        }
+
+        function updateSeverity(symptom, value) {
+            if (selectedSymptomsMap.has(symptom)) {
+                selectedSymptomsMap.set(symptom, parseInt(value));
+                document.getElementById(`val_${symptom}`).textContent = value;
+            }
+        }
+
+        function clearSelection() {
+            selectedSymptomsMap.clear();
+            document.querySelectorAll('.symptom-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            updateSelectedDisplay();
+            document.getElementById('resultsSection').classList.remove('show');
+        }
+        // --- CONTEXT ---
+        let currentContext = {};
+
+        async function predictDisease() {
+            if (selectedSymptomsMap.size === 0) {
+                alert('Please select at least one symptom');
+                return;
+            }
+            
+            // NEW JSON PAYLOAD LOGIC
+            const payload = [];
+            selectedSymptomsMap.forEach((severity, name) => {
+                payload.push({ name: name, severity: severity });
+            });
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ symptoms: payload })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    displayResults(data);
+                } else {
+                    alert(data.error || 'Prediction failed');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('An error occurred during prediction');
+            }
+        }
+        
+        function displayResults(data) {
+            const resultsSection = document.getElementById('resultsSection');
+            resultsSection.classList.add('show');
+            
+            document.getElementById('bestDisease').textContent = data.final_prediction.disease;
+            document.getElementById('bestConfidence').textContent = data.final_prediction.avg_confidence + '%';
+            
+            const votesDiv = document.getElementById('diseaseVotes');
+            votesDiv.innerHTML = '';
+            
+            data.disease_votes.forEach((vote, index) => {
+                const isWinner = index === 0;
+                const voteItem = document.createElement('div');
+                voteItem.className = 'vote-item' + (isWinner ? ' winner' : '');
+                voteItem.innerHTML = `
+                    <strong>${vote.disease}</strong>
+                    <span class="vote-count">${vote.model_count} model${vote.model_count > 1 ? 's' : ''}</span>
+                    <span>Avg: ${vote.avg_confidence}%</span>
+                `;
+                votesDiv.appendChild(voteItem);
+            });
+            
+            const similarBox = document.getElementById('similarDiseasesBox');
+            const similarList = document.getElementById('similarDiseasesList');
+            
+            if (data.similar_diseases && data.similar_diseases.length > 0) {
+                similarBox.style.display = 'block';
+                similarList.innerHTML = '';
+                
+                data.similar_diseases.forEach(similar => {
+                    const item = document.createElement('div');
+                    item.className = 'similar-item';
+                    item.innerHTML = `
+                        <div class="similar-item-header">
+                            <span class="similar-item-name">${similar.disease}</span>
+                            <span class="similar-item-score">${similar.similarity}% match</span>
+                        </div>
+                        <div class="similar-symptoms">
+                            <strong>Common symptoms (${similar.common_count}):</strong> ${similar.common_symptoms.join(', ')}
+                        </div>
+                    `;
+                    similarList.appendChild(item);
+                });
+            } else {
+                similarBox.style.display = 'none';
+            }
+            
+            if (data.disease_info) {
+                document.getElementById('diseaseInfo').style.display = 'block';
+                document.getElementById('diseaseDescription').textContent = data.disease_info.description || 'No description available';
+                
+                const precDiv = document.getElementById('diseasePrecautions');
+                precDiv.innerHTML = '';
+                if (data.disease_info.precautions && data.disease_info.precautions.length > 0) {
+                    data.disease_info.precautions.forEach(p => {
+                        precDiv.innerHTML += `<span class="precaution-tag">${p}</span>`;
+                    });
+                } else {
+                    precDiv.innerHTML = '<span>No precautions available</span>';
+                }
+            }
+            
+            const tbody = document.getElementById('predictionsTableBody');
+            tbody.innerHTML = '';
+            
+            data.individual_predictions.forEach(pred => {
+                const row = document.createElement('tr');
+                const catClass = 'category-' + pred.category.toLowerCase().replace('/', '');
+                row.innerHTML = `
+                    <td><strong>${pred.model}</strong></td>
+                    <td><span class="category-badge ${catClass}">${pred.category}</span></td>
+                    <td>${pred.disease}</td>
+                    <td>${pred.confidence}%</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        // Load data on page load
+        loadData();
+    </script>
+</body>
+</html>
